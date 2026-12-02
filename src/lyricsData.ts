@@ -2,187 +2,197 @@ export type TokenType =
   | "keyword"
   | "function"
   | "variable"
-  | "parameter"
-  | "boolean"
+  | "string"
   | "operator"
   | "punctuation"
+  | "error"
   | "comment";
 
 export interface CodeToken {
   text: string;
   type: TokenType;
-  /** Rentang detik spesifik kata ini diketik agar pas dengan suku kata vokal */
-  typeStartSec: number;
-  typeEndSec: number;
+  startSec: number;
+  endSec: number;
 }
 
 export interface CodeLine {
   lineNumber: number;
   indent: number;
-  appearAtSec: number;
+  appearSec: number;
+  hasErrorSquiggle?: boolean;
   tokens: CodeToken[];
 }
 
-export interface CameraKeyframe {
-  sec: number;
-  zoom: number;
-  panX: number;
-  panY: number;
-  tiltZ: number;
-  tiltX: number;
-  isPullback?: boolean;
+export interface ZoomBeat {
+  startSec: number;
+  endSec: number;
+  mode: "macro" | "pullback";
 }
 
-// Segmen: 01:02.0 - 01:45.0 (43 detik)
-// Lirik dilebur murni menjadi sintaks kode & method chaining (tanpa kalimat string mentah)
+// Segment: 01:02.0 to 01:45.0 (43.0 seconds total)
+// Preserves original code structure & verbatim quoted lyric strings with token-level beat timing
 export const CODE_LINES: CodeLine[] = [
   {
     lineNumber: 1,
     indent: 0,
-    appearAtSec: 0.0,
+    appearSec: 0.0,
     tokens: [
-      { text: "function ", type: "keyword", typeStartSec: 0.0, typeEndSec: 0.45 },
-      { text: "soLong", type: "function", typeStartSec: 0.5, typeEndSec: 1.5 },
-      { text: "(", type: "punctuation", typeStartSec: 1.5, typeEndSec: 1.6 },
-      { text: "stillRecall", type: "parameter", typeStartSec: 1.65, typeEndSec: 2.85 },
-      { text: ") {", type: "punctuation", typeStartSec: 2.85, typeEndSec: 3.1 },
+      { text: "let ", type: "keyword", startSec: 0.0, endSec: 0.3 },
+      { text: "elapsed ", type: "variable", startSec: 0.3, endSec: 0.7 },
+      { text: "= ", type: "operator", startSec: 0.7, endSec: 0.8 },
+      { text: '"And it\'s been so long"', type: "string", startSec: 0.8, endSec: 2.8 },
+      { text: ";", type: "punctuation", startSec: 2.8, endSec: 2.9 },
     ],
   },
   {
     lineNumber: 2,
-    indent: 1,
-    appearAtSec: 3.3,
+    indent: 0,
+    appearSec: 3.0,
     tokens: [
-      { text: "i", type: "variable", typeStartSec: 3.35, typeEndSec: 3.7 },
-      { text: ".", type: "punctuation", typeStartSec: 3.7, typeEndSec: 3.8 },
-      { text: "heardYouCrying", type: "function", typeStartSec: 3.85, typeEndSec: 5.5 },
-      { text: "(", type: "punctuation", typeStartSec: 5.5, typeEndSec: 5.6 },
-      { text: "through_the_wall", type: "parameter", typeStartSec: 5.65, typeEndSec: 7.2 },
-      { text: ");", type: "punctuation", typeStartSec: 7.2, typeEndSec: 7.4 },
+      { text: "while ", type: "keyword", startSec: 3.0, endSec: 3.4 },
+      { text: "(", type: "punctuation", startSec: 3.4, endSec: 3.5 },
+      { text: "apart", type: "variable", startSec: 3.5, endSec: 3.9 },
+      { text: ") ", type: "punctuation", startSec: 3.9, endSec: 4.0 },
+      { text: "recall", type: "function", startSec: 4.0, endSec: 4.5 },
+      { text: "(", type: "punctuation", startSec: 4.5, endSec: 4.6 },
+      { text: '"but I still recall"', type: "string", startSec: 4.6, endSec: 6.0 },
+      { text: ");", type: "punctuation", startSec: 6.0, endSec: 6.1 },
     ],
   },
   {
     lineNumber: 3,
-    indent: 1,
-    appearAtSec: 7.7,
+    indent: 0,
+    appearSec: 6.3,
     tokens: [
-      { text: "neverAsked", type: "function", typeStartSec: 7.75, typeEndSec: 9.2 },
-      { text: "(", type: "punctuation", typeStartSec: 9.2, typeEndSec: 9.3 },
-      { text: "what_went_wrong", type: "parameter", typeStartSec: 9.35, typeEndSec: 11.1 },
-      { text: ");", type: "punctuation", typeStartSec: 11.1, typeEndSec: 11.3 },
+      { text: "const ", type: "keyword", startSec: 6.3, endSec: 6.7 },
+      { text: "echo ", type: "variable", startSec: 6.7, endSec: 7.1 },
+      { text: "= ", type: "operator", startSec: 7.1, endSec: 7.2 },
+      { text: "hear", type: "function", startSec: 7.2, endSec: 7.6 },
+      { text: "(", type: "punctuation", startSec: 7.6, endSec: 7.7 },
+      { text: '"how I heard you crying"', type: "string", startSec: 7.7, endSec: 9.6 },
+      { text: ");", type: "punctuation", startSec: 9.6, endSec: 9.7 },
     ],
   },
   {
     lineNumber: 4,
-    indent: 0,
-    appearAtSec: 12.6,
+    indent: 1,
+    appearSec: 9.9,
     tokens: [
-      { text: "  ", type: "punctuation", typeStartSec: 12.6, typeEndSec: 12.6 },
+      { text: "origin", type: "variable", startSec: 9.9, endSec: 10.5 },
+      { text: ": ", type: "operator", startSec: 10.5, endSec: 10.6 },
+      { text: '"through the wall"', type: "string", startSec: 10.6, endSec: 12.4 },
+      { text: ",", type: "punctuation", startSec: 12.4, endSec: 12.5 },
     ],
   },
   {
     lineNumber: 5,
-    indent: 1,
-    appearAtSec: 12.8,
+    indent: 0,
+    appearSec: 12.8,
+    hasErrorSquiggle: true,
     tokens: [
-      { text: "you", type: "variable", typeStartSec: 12.85, typeEndSec: 13.3 },
-      { text: ".", type: "punctuation", typeStartSec: 13.3, typeEndSec: 13.4 },
-      { text: "changedYourHair", type: "function", typeStartSec: 13.45, typeEndSec: 15.2 },
-      { text: "(", type: "punctuation", typeStartSec: 15.2, typeEndSec: 15.3 },
-      { text: "true", type: "boolean", typeStartSec: 15.35, typeEndSec: 15.8 },
-      { text: ")", type: "punctuation", typeStartSec: 15.8, typeEndSec: 15.9 },
+      { text: "if ", type: "keyword", startSec: 12.8, endSec: 13.1 },
+      { text: "(!", type: "operator", startSec: 13.1, endSec: 13.3 },
+      { text: "spoken", type: "variable", startSec: 13.3, endSec: 13.7 },
+      { text: ") ", type: "punctuation", startSec: 13.7, endSec: 13.8 },
+      { text: "silence", type: "error", startSec: 13.8, endSec: 14.3 },
+      { text: "(", type: "punctuation", startSec: 14.3, endSec: 14.4 },
+      { text: '"And I didn\'t ask you"', type: "string", startSec: 14.4, endSec: 15.6 },
+      { text: ");", type: "punctuation", startSec: 15.6, endSec: 15.7 },
     ],
   },
   {
     lineNumber: 6,
-    indent: 2,
-    appearAtSec: 16.0,
+    indent: 1,
+    appearSec: 15.9,
+    hasErrorSquiggle: true,
     tokens: [
-      { text: ".", type: "punctuation", typeStartSec: 16.0, typeEndSec: 16.1 },
-      { text: "weAll", type: "variable", typeStartSec: 16.15, typeEndSec: 17.0 },
-      { text: ".", type: "punctuation", typeStartSec: 17.0, typeEndSec: 17.1 },
-      { text: "movedOn", type: "function", typeStartSec: 17.15, typeEndSec: 18.7 },
-      { text: "();", type: "punctuation", typeStartSec: 18.7, typeEndSec: 18.9 },
+      { text: "unanswered ", type: "error", startSec: 15.9, endSec: 16.5 },
+      { text: "= ", type: "operator", startSec: 16.5, endSec: 16.6 },
+      { text: '"what went wrong"', type: "string", startSec: 16.6, endSec: 18.5 },
+      { text: ";", type: "punctuation", startSec: 18.5, endSec: 18.6 },
     ],
   },
   {
     lineNumber: 7,
-    indent: 1,
-    appearAtSec: 20.2,
+    indent: 0,
+    appearSec: 18.9,
     tokens: [
-      { text: "howIMissYou", type: "variable", typeStartSec: 20.25, typeEndSec: 22.4 },
-      { text: ".", type: "punctuation", typeStartSec: 22.4, typeEndSec: 22.5 },
-      { text: "hannahMontana", type: "function", typeStartSec: 22.6, typeEndSec: 27.6 },
-      { text: "();", type: "punctuation", typeStartSec: 27.6, typeEndSec: 27.9 },
+      { text: "you.", type: "variable", startSec: 18.9, endSec: 19.3 },
+      { text: "update", type: "function", startSec: 19.3, endSec: 19.8 },
+      { text: "(", type: "punctuation", startSec: 19.8, endSec: 19.9 },
+      { text: '"You just changed your hair"', type: "string", startSec: 19.9, endSec: 21.7 },
+      { text: ");", type: "punctuation", startSec: 21.7, endSec: 21.8 },
     ],
   },
   {
     lineNumber: 8,
-    indent: 1,
-    appearAtSec: 29.8,
+    indent: 0,
+    appearSec: 22.0,
     tokens: [
-      { text: "downIn", type: "variable", typeStartSec: 29.85, typeEndSec: 31.2 },
-      { text: ".", type: "punctuation", typeStartSec: 31.2, typeEndSec: 31.3 },
-      { text: "theValley", type: "function", typeStartSec: 31.35, typeEndSec: 33.4 },
-      { text: "(", type: "punctuation", typeStartSec: 33.4, typeEndSec: 33.5 },
-      { text: "hannah_montana", type: "parameter", typeStartSec: 33.6, typeEndSec: 38.8 },
-      { text: ");", type: "punctuation", typeStartSec: 38.8, typeEndSec: 39.1 },
+      { text: "timeline.", type: "variable", startSec: 22.0, endSec: 22.5 },
+      { text: "push", type: "function", startSec: 22.5, endSec: 23.0 },
+      { text: "(", type: "punctuation", startSec: 23.0, endSec: 23.1 },
+      { text: '"and we all moved on"', type: "string", startSec: 23.1, endSec: 24.7 },
+      { text: ");", type: "punctuation", startSec: 24.7, endSec: 24.8 },
     ],
   },
   {
     lineNumber: 9,
-    indent: 1,
-    appearAtSec: 39.5,
+    indent: 0,
+    appearSec: 25.0,
     tokens: [
-      { text: "return ", type: "keyword", typeStartSec: 39.55, typeEndSec: 40.3 },
-      { text: "missYou", type: "variable", typeStartSec: 40.35, typeEndSec: 41.2 },
-      { text: ".", type: "punctuation", typeStartSec: 41.2, typeEndSec: 41.3 },
-      { text: "forever", type: "boolean", typeStartSec: 41.35, typeEndSec: 42.1 },
-      { text: ";", type: "punctuation", typeStartSec: 42.1, typeEndSec: 42.3 },
+      { text: "export default ", type: "keyword", startSec: 25.0, endSec: 25.8 },
+      { text: '"Oh, how I miss you"', type: "string", startSec: 25.8, endSec: 28.3 },
+      { text: ";", type: "punctuation", startSec: 28.3, endSec: 28.4 },
     ],
   },
   {
     lineNumber: 10,
-    indent: 0,
-    appearAtSec: 42.3,
+    indent: 1,
+    appearSec: 28.6,
     tokens: [
-      { text: "}", type: "punctuation", typeStartSec: 42.3, typeEndSec: 42.6 },
+      { text: "subject", type: "variable", startSec: 28.6, endSec: 29.2 },
+      { text: ": ", type: "operator", startSec: 29.2, endSec: 29.3 },
+      { text: '"Hannah Montana"', type: "string", startSec: 29.3, endSec: 34.4 },
+      { text: " // lingering...", type: "comment", startSec: 34.4, endSec: 35.2 },
+    ],
+  },
+  {
+    lineNumber: 11,
+    indent: 0,
+    appearSec: 36.2,
+    tokens: [
+      { text: "location", type: "variable", startSec: 36.2, endSec: 36.8 },
+      { text: ": ", type: "operator", startSec: 36.8, endSec: 36.9 },
+      { text: '"Down in the valley"', type: "string", startSec: 36.9, endSec: 39.1 },
+      { text: ",", type: "punctuation", startSec: 39.1, endSec: 39.2 },
+    ],
+  },
+  {
+    lineNumber: 12,
+    indent: 0,
+    appearSec: 39.4,
+    tokens: [
+      { text: "return ", type: "keyword", startSec: 39.4, endSec: 39.8 },
+      { text: "await ", type: "keyword", startSec: 39.8, endSec: 40.2 },
+      { text: "echo", type: "function", startSec: 40.2, endSec: 40.6 },
+      { text: "(", type: "punctuation", startSec: 40.6, endSec: 40.7 },
+      { text: '"Hannah Montana"', type: "string", startSec: 40.7, endSec: 42.6 },
+      { text: ");", type: "punctuation", startSec: 42.6, endSec: 42.8 },
     ],
   },
 ];
 
-// Koreografi kamera: Macro close-up mengikuti kursor -> Pull-back saat jeda musik!
-export const CAMERA_KEYFRAMES: CameraKeyframe[] = [
-  { sec: 0.0, zoom: 2.15, panX: 290, panY: 260, tiltZ: -7.5, tiltX: 14 },
-  { sec: 3.1, zoom: 2.05, panX: -190, panY: 260, tiltZ: -7.0, tiltX: 14 },
-  // Baris 2: i.heardYouCrying(through_the_wall);
-  { sec: 3.3, zoom: 2.18, panX: 280, panY: 185, tiltZ: -6.5, tiltX: 13 },
-  { sec: 7.4, zoom: 2.08, panX: -240, panY: 185, tiltZ: -6.0, tiltX: 13 },
-  // Baris 3: neverAsked(what_went_wrong);
-  { sec: 7.7, zoom: 2.18, panX: 260, panY: 110, tiltZ: -6.5, tiltX: 13 },
-  { sec: 11.3, zoom: 2.08, panX: -210, panY: 110, tiltZ: -6.0, tiltX: 13 },
-  // JEDA MUSIK -> Kamera Pull-Back memperlihatkan blok kode bait pertama!
-  { sec: 11.6, zoom: 1.28, panX: 20, panY: 140, tiltZ: -4.0, tiltX: 8, isPullback: true },
-  { sec: 12.6, zoom: 1.28, panX: 20, panY: 140, tiltZ: -4.0, tiltX: 8, isPullback: true },
-  // Baris 5-6: you.changedYourHair(true).weAll.movedOn();
-  { sec: 12.8, zoom: 2.16, panX: 260, panY: -35, tiltZ: -6.5, tiltX: 13 },
-  { sec: 15.9, zoom: 2.06, panX: -180, panY: -35, tiltZ: -6.0, tiltX: 13 },
-  { sec: 16.0, zoom: 2.16, panX: 230, panY: -105, tiltZ: -6.5, tiltX: 13 },
-  { sec: 18.9, zoom: 2.06, panX: -160, panY: -105, tiltZ: -6.0, tiltX: 13 },
-  // JEDA SEBELUM CHORUS -> Pull-Back dramatis!
-  { sec: 19.1, zoom: 1.24, panX: 15, panY: 30, tiltZ: -3.5, tiltX: 7, isPullback: true },
-  { sec: 20.1, zoom: 1.24, panX: 15, panY: 30, tiltZ: -3.5, tiltX: 7, isPullback: true },
-  // Baris 7 (CHORUS): howIMissYou.hannahMontana();
-  { sec: 20.2, zoom: 2.22, panX: 280, panY: -180, tiltZ: -6.0, tiltX: 12 },
-  { sec: 27.9, zoom: 1.95, panX: -230, panY: -180, tiltZ: -5.0, tiltX: 11 },
-  // JEDA SETELAH HANNAH MONTANA -> Pull-Back memperlihatkan chorus!
-  { sec: 28.2, zoom: 1.22, panX: 10, panY: -40, tiltZ: -3.0, tiltX: 6, isPullback: true },
-  { sec: 29.6, zoom: 1.22, panX: 10, panY: -40, tiltZ: -3.0, tiltX: 6, isPullback: true },
-  // Baris 8: downIn.theValley(hannah_montana);
-  { sec: 29.8, zoom: 2.15, panX: 280, panY: -255, tiltZ: -5.5, tiltX: 11 },
-  { sec: 39.1, zoom: 1.92, panX: -240, panY: -255, tiltZ: -4.5, tiltX: 10 },
-  // Baris 9-10 & Outro Full Pull-Back
-  { sec: 39.5, zoom: 1.98, panX: 180, panY: -325, tiltZ: -4.0, tiltX: 8 },
-  { sec: 41.6, zoom: 1.22, panX: 0, panY: -80, tiltZ: -2.0, tiltX: 4, isPullback: true },
-  { sec: 43.0, zoom: 1.18, panX: 0, panY: -80, tiltZ: -1.5, tiltX: 3, isPullback: true },
+// Dramatic camera pull-backs on musical pauses between phrases
+export const ZOOM_BEATS: ZoomBeat[] = [
+  { startSec: 0.0, endSec: 12.4, mode: "macro" },
+  { startSec: 12.4, endSec: 12.9, mode: "pullback" },
+  { startSec: 12.9, endSec: 18.6, mode: "macro" },
+  { startSec: 18.6, endSec: 19.0, mode: "pullback" },
+  { startSec: 19.0, endSec: 24.8, mode: "macro" },
+  { startSec: 24.8, endSec: 25.1, mode: "pullback" },
+  { startSec: 25.1, endSec: 35.3, mode: "macro" },
+  { startSec: 35.3, endSec: 36.2, mode: "pullback" },
+  { startSec: 36.2, endSec: 42.3, mode: "macro" },
+  { startSec: 42.3, endSec: 43.0, mode: "pullback" },
 ];
