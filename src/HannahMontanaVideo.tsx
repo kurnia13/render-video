@@ -8,18 +8,60 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { CODE_LINES, TERMINAL_LOGS, TokenType } from "./lyricsData";
+import { SCENES, SceneMood } from "./lyricsData";
 
-const TOKEN_COLORS: Record<TokenType, string> = {
-  keyword: "#E07A5F",     // Warm terracotta
-  variable: "#F5A623",    // Retro amber gold
-  string: "#FFF3D6",      // Bright warm cream glow
-  function: "#81B29A",    // Sage green
-  operator: "#D4A373",    // Soft tan
-  comment: "#7A7067",     // Warm dim gray
-  punctuation: "#A89F91", // Silver sand
-  error: "#F25F5C",       // Coral red squiggle/error
-  terminal: "#F2CC8F",    // Terminal amber
+const MOOD_PALETTES: Record<
+  SceneMood,
+  { bg: string; accent: string; secondary: string; text: string }
+> = {
+  melancholic: {
+    bg: "#0F0D0B",
+    accent: "#E09F3E",
+    secondary: "#5C4D3C",
+    text: "#F4ECD8",
+  },
+  nostalgic: {
+    bg: "#16110C",
+    accent: "#F5A623",
+    secondary: "#D97724",
+    text: "#FFF3D6",
+  },
+  sad_wall: {
+    bg: "#0B1016",
+    accent: "#5FA8D3",
+    secondary: "#1B4965",
+    text: "#E0FBFC",
+  },
+  anxious: {
+    bg: "#180B0B",
+    accent: "#E63946",
+    secondary: "#9E2A2B",
+    text: "#FFE5E5",
+  },
+  wind_shift: {
+    bg: "#121512",
+    accent: "#81B29A",
+    secondary: "#3D5A45",
+    text: "#F2F7F2",
+  },
+  chorus_burst: {
+    bg: "#1F1209",
+    accent: "#FF9F1C",
+    secondary: "#FFBF69",
+    text: "#FFFFFF",
+  },
+  euphoric_star: {
+    bg: "#211508",
+    accent: "#FFD166",
+    secondary: "#F77F00",
+    text: "#FFFDF5",
+  },
+  valley_outro: {
+    bg: "#0C1110",
+    accent: "#A3B18A",
+    secondary: "#588157",
+    text: "#DAD7CD",
+  },
 };
 
 export const HannahMontanaVideo: React.FC = () => {
@@ -27,418 +69,382 @@ export const HannahMontanaVideo: React.FC = () => {
   const { fps } = useVideoConfig();
   const currentTime = frame / fps;
 
-  // Determine active line index
-  let activeLineIdx = 0;
-  for (let i = 0; i < CODE_LINES.length; i++) {
-    if (currentTime >= CODE_LINES[i].startSec) {
-      activeLineIdx = i;
-    }
-  }
+  // Find active scene
+  const activeScene =
+    SCENES.find((s) => currentTime >= s.startSec && currentTime < s.endSec) ||
+    SCENES[SCENES.length - 1];
 
-  const activeLine = CODE_LINES[activeLineIdx];
-  const fullActiveText = activeLine.tokens.map((t) => t.text).join("");
-  const lineProgress = interpolate(
-    currentTime,
-    [activeLine.startSec, activeLine.endSec],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  const sceneFrame = Math.max(0, Math.round((currentTime - activeScene.startSec) * fps));
+  const sceneDurationFrames = Math.max(
+    1,
+    Math.round((activeScene.endSec - activeScene.startSec) * fps)
   );
+  const sceneProgress = Math.min(1, sceneFrame / sceneDurationFrames);
 
-  // Beat pulse (~88 BPM -> ~1.466 beats/sec) for subtle kinetic punch
+  const palette = MOOD_PALETTES[activeScene.mood];
+
+  // Beat pulse (~88 BPM -> 1.466 Hz)
   const beatPhase = (currentTime * 1.466) % 1;
-  const beatPunch = Math.exp(-beatPhase * 6) * 0.028;
+  const beatKick = Math.exp(-beatPhase * 5.5);
 
-  // Macro camera zoom + horizontal cursor follow + 3D perspective tilt (matching reference video)
-  const isTerminalReveal = currentTime >= 36.2;
-  const baseZoom = interpolate(
-    currentTime,
-    [0, 3, 25, 35.5, 37.5, 43],
-    [1.68, 1.82, 1.88, 1.75, 1.12, 1.05],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const zoom = baseZoom + (isTerminalReveal ? 0 : beatPunch);
-
-  const rotateZ = interpolate(
-    currentTime,
-    [0, 18, 35, 38, 43],
-    [-8.5, -6.5, -5.0, -1.5, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  const rotateX = interpolate(
-    currentTime,
-    [0, 35, 38],
-    [14, 10, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  // Horizontal camera pan following the typing cursor across the line!
-  const charCursorX = lineProgress * fullActiveText.length * 16.5;
-  const targetPanX = isTerminalReveal
-    ? 0
-    : interpolate(charCursorX, [0, 650], [210, -240], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      });
-
-  // Vertical camera pan keeping active line centered in the focal band
-  const lineSpacing = 82;
-  const targetPanY = isTerminalReveal
-    ? -110
-    : interpolate(activeLineIdx, [0, CODE_LINES.length - 1], [310, -480]);
-
-  // Smooth spring damping for camera coordinates
-  const smoothX = targetPanX;
-  const smoothY = targetPanY;
-
-  // Subtle CRT scanline flicker
-  const crtOpacity = 0.07 + 0.015 * Math.sin(frame * 0.8);
-
-  const renderCodeContent = (isReflection: boolean) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {CODE_LINES.map((line, idx) => {
-        if (currentTime < line.startSec) return null;
-
-        const fullText = line.tokens.map((t) => t.text).join("");
-        const progress = interpolate(
-          currentTime,
-          [line.startSec, line.endSec],
-          [0, 1],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-        );
-        const visibleChars = Math.floor(progress * fullText.length);
-        const isCurrentActive = idx === activeLineIdx;
-        const distFromActive = Math.abs(idx - activeLineIdx);
-
-        // Shallow depth-of-field blur & dim on non-active lines (just like reference)
-        const lineOpacity = isTerminalReveal
-          ? 0.85
-          : isCurrentActive
-          ? 1
-          : Math.max(0.18, 0.55 - distFromActive * 0.14);
-
-        const lineBlur = isTerminalReveal
-          ? 0
-          : isCurrentActive
-          ? 0
-          : Math.min(4.5, distFromActive * 1.4);
-
-        let charBudget = visibleChars;
-
-        // Autocomplete popup animation
-        const showAutocomplete =
-          !isReflection &&
-          line.autocomplete &&
-          isCurrentActive &&
-          currentTime >= line.autocomplete.triggerAtSec &&
-          progress < 0.72;
-
-        return (
-          <div
-            key={line.lineNumber}
-            style={{
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              minHeight: lineSpacing - 16,
-              paddingLeft: line.indent * 42,
-              paddingRight: 24,
-              borderRadius: 10,
-              backgroundColor:
-                isCurrentActive && !isReflection && !isTerminalReveal
-                  ? "rgba(245, 166, 35, 0.07)"
-                  : "transparent",
-              borderLeft:
-                isCurrentActive && !isReflection && !isTerminalReveal
-                  ? "3px solid rgba(245, 166, 35, 0.65)"
-                  : "3px solid transparent",
-              opacity: lineOpacity,
-              filter: lineBlur > 0 ? `blur(${lineBlur}px)` : "none",
-            }}
-          >
-            {/* Line Number */}
-            <span
-              style={{
-                width: 52,
-                fontSize: 22,
-                color: isCurrentActive ? "#F5A623" : "#5E564E",
-                userSelect: "none",
-                flexShrink: 0,
-              }}
-            >
-              {String(line.lineNumber).padStart(2, "0")}
-            </span>
-
-            {/* Syntax Tokens */}
-            <div
-              style={{
-                position: "relative",
-                fontSize: 33,
-                lineHeight: 1.4,
-                whiteSpace: "nowrap",
-                textShadow: isCurrentActive
-                  ? "0 0 22px rgba(245, 166, 35, 0.55), 0 0 8px rgba(255, 243, 214, 0.35)"
-                  : "none",
-              }}
-            >
-              {line.tokens.map((tok, tIdx) => {
-                if (charBudget <= 0) return null;
-                const slice = tok.text.slice(0, charBudget);
-                charBudget -= slice.length;
-
-                return (
-                  <span
-                    key={tIdx}
-                    style={{
-                      color: TOKEN_COLORS[tok.type],
-                      fontWeight: tok.type === "string" ? 700 : 500,
-                      textDecoration:
-                        line.hasErrorSquiggle && tok.type === "error"
-                          ? "underline wavy #F25F5C"
-                          : "none",
-                      textUnderlineOffset: "6px",
-                    }}
-                  >
-                    {slice}
-                  </span>
-                );
-              })}
-
-              {/* Glowing Vertical Caret Cursor (like reference video) */}
-              {isCurrentActive && !isReflection && (
-                <span
-                  style={{
-                    display: "inline-block",
-                    width: 4,
-                    height: 36,
-                    marginLeft: 3,
-                    verticalAlign: "middle",
-                    borderRadius: 2,
-                    backgroundColor: "#F5A623",
-                    opacity: Math.floor(frame / 6) % 2 === 0 ? 1 : 0.25,
-                    boxShadow:
-                      "0 0 14px #F5A623, 0 0 28px rgba(245, 166, 35, 0.85)",
-                  }}
-                />
-              )}
-
-              {/* IDE Autocomplete Dropdown Popup */}
-              {showAutocomplete && line.autocomplete && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 48,
-                    left: 160,
-                    zIndex: 20,
-                    backgroundColor: "#1C1815",
-                    border: "1px solid rgba(245, 166, 35, 0.45)",
-                    borderRadius: 8,
-                    padding: "8px 12px",
-                    boxShadow: "0 12px 30px rgba(0,0,0,0.75)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 6,
-                    minWidth: 260,
-                  }}
-                >
-                  {line.autocomplete.items.map((item, iIdx) => (
-                    <div
-                      key={iIdx}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "4px 10px",
-                        borderRadius: 5,
-                        backgroundColor: item.active
-                          ? "rgba(245, 166, 35, 0.22)"
-                          : "transparent",
-                        color: item.active ? "#FFF3D6" : "#8F857B",
-                        fontSize: 21,
-                      }}
-                    >
-                      <span>{item.label}</span>
-                      <span style={{ fontSize: 16, color: "#81B29A" }}>
-                        {item.kind}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  // Terminal drawer slide-up animation at 36.2s
-  const terminalSlide = spring({
-    frame: Math.max(0, frame - Math.floor(36.2 * fps)),
+  // Spring entrance for hero typography
+  const heroSpring = spring({
+    frame: sceneFrame,
     fps,
-    config: { damping: 16, stiffness: 110 },
+    config: { damping: 14, stiffness: 120, mass: 0.9 },
+  });
+
+  // Flash cut transition on scene change
+  const flashOpacity = interpolate(sceneFrame, [0, 7], [0.45, 0], {
+    extrapolateRight: "clamp",
+  });
+
+  // Procedural floating dust/star particles
+  const particles = Array.from({ length: 18 }, (_, i) => {
+    const seedX = ((i * 73) % 100) / 100;
+    const seedY = ((i * 41) % 100) / 100;
+    const speed = 0.4 + (i % 5) * 0.22;
+    const x = (seedX * 1080 + Math.sin(currentTime * speed + i) * 35) % 1080;
+    const y = (seedY * 1920 - currentTime * 45 * speed + 1920) % 1920;
+    const size = 3 + (i % 4) * 2.5;
+    return { x, y, size, key: i };
   });
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: "#0D0B09",
+        backgroundColor: palette.bg,
         fontFamily: "'IBM Plex Mono', 'JetBrains Mono', monospace",
         overflow: "hidden",
-        perspective: 1100,
       }}
     >
-      {/* Audio track: 01:02.0 -> 01:45.0 */}
+      {/* Audio trimmed to Candidate 1: 01:02.0 -> 01:45.0 */}
       <Audio
         src={staticFile("song.m4a")}
         startFrom={62 * fps}
         endAt={105 * fps}
       />
 
-      {/* Warm Ambient Radial Glow */}
+      {/* Dynamic Mood Radial Aura */}
       <AbsoluteFill
         style={{
-          background:
-            "radial-gradient(circle at 50% 48%, rgba(245, 166, 35, 0.14) 0%, rgba(13, 11, 9, 0.98) 70%)",
+          background: `radial-gradient(circle at 50% 48%, ${palette.accent}33 0%, ${palette.bg} 72%)`,
+          transform: `scale(${1 + beatKick * 0.08})`,
         }}
       />
 
-      {/* 3D Camera Rig Container */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "160px 64px",
-          transform: `translate3d(${smoothX}px, ${smoothY}px, 0px) scale(${zoom}) rotateX(${rotateX}deg) rotateZ(${rotateZ}deg)`,
-          transformOrigin: "center center",
-        }}
-      >
-        {/* IDE Tab Bar (matching reference video header tabs) */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            padding: "14px 20px",
-            marginBottom: 24,
-            borderBottom: "1px solid rgba(243, 232, 210, 0.15)",
-            fontSize: 21,
-          }}
-        >
-          <div style={{ display: "flex", gap: 8 }}>
-            <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#E07A5F" }} />
-            <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#F5A623" }} />
-            <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#81B29A" }} />
-          </div>
+      {/* Floating Ambient Particles */}
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        {particles.map((p) => (
           <div
+            key={p.key}
             style={{
-              padding: "6px 16px",
-              borderRadius: 6,
-              backgroundColor: "rgba(245, 166, 35, 0.14)",
-              borderBottom: "2px solid #F5A623",
-              color: "#FFF3D6",
-              fontWeight: 600,
+              position: "absolute",
+              left: p.x,
+              top: p.y,
+              width: p.size,
+              height: p.size,
+              borderRadius: "50%",
+              backgroundColor: palette.accent,
+              opacity: 0.25 + beatKick * 0.35,
+              boxShadow: `0 0 10px ${palette.accent}`,
             }}
-          >
-            hannah_montana.ts
-          </div>
-          <div style={{ color: "#7A7067" }}>memories.log</div>
-          <div style={{ marginLeft: "auto", color: "#81B29A", fontSize: 18 }}>
-            ● LO-FI TERM
-          </div>
-        </div>
+          />
+        ))}
+      </AbsoluteFill>
 
-        {/* Main Code Layer */}
-        <div style={{ position: "relative" }}>
-          {renderCodeContent(false)}
-
-          {/* Subtle Glass Screen Reflection Layer (just like reference video!) */}
+      {/* SCENE-SPECIFIC PROCEDURAL MOTION GRAPHICS ("FOOTAGE" LAYER) */}
+      <AbsoluteFill style={{ pointerEvents: "none" }}>
+        {/* Scene 1: Melancholic Time Counter */}
+        {activeScene.mood === "melancholic" && (
           <div
             style={{
               position: "absolute",
-              top: 22,
-              left: 6,
-              right: 0,
-              opacity: 0.14,
-              transform: "scaleY(-0.85) skewX(-6deg)",
-              filter: "blur(2.5px)",
-              pointerEvents: "none",
+              top: "26%",
+              width: "100%",
+              textAlign: "center",
+              fontSize: 28,
+              letterSpacing: "0.35em",
+              color: palette.accent,
+              opacity: 0.65,
             }}
           >
-            {renderCodeContent(true)}
+            {`00:${String(Math.floor(sceneProgress * 59)).padStart(2, "0")}:00`}
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Bottom IDE Terminal Output Panel (slides up at 36.2s like reference video) */}
-      {isTerminalReveal && (
-        <div
-          style={{
-            position: "absolute",
-            left: 48,
-            right: 48,
-            bottom: 130,
-            backgroundColor: "rgba(20, 17, 14, 0.94)",
-            border: "1px solid rgba(245, 166, 35, 0.35)",
-            borderRadius: 14,
-            padding: "22px 28px",
-            boxShadow: "0 -10px 40px rgba(0,0,0,0.8)",
-            transform: `translateY(${(1 - terminalSlide) * 260}px)`,
-            opacity: terminalSlide,
-          }}
-        >
+        {/* Scene 2: Nostalgic Film-Strip Frame Borders */}
+        {activeScene.mood === "nostalgic" && (
           <div
             style={{
-              display: "flex",
-              gap: 24,
-              fontSize: 18,
-              color: "#8F857B",
-              borderBottom: "1px solid rgba(255,255,255,0.08)",
-              paddingBottom: 10,
-              marginBottom: 14,
-              letterSpacing: "0.06em",
+              position: "absolute",
+              inset: "22% 9%",
+              border: `2px solid ${palette.accent}55`,
+              borderRadius: 16,
+              transform: `rotate(${interpolate(sceneProgress, [0, 1], [-3, 2])}deg) scale(${
+                0.96 + heroSpring * 0.04
+              })`,
+              boxShadow: `inset 0 0 60px ${palette.accent}22`,
             }}
-          >
-            <span style={{ color: "#F5A623", fontWeight: 700 }}>TERMINAL</span>
-            <span>PROBLEMS</span>
-            <span>OUTPUT</span>
-          </div>
+          />
+        )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 22 }}>
-            {TERMINAL_LOGS.map((log, lIdx) => {
-              if (currentTime < log.appearAtSec) return null;
+        {/* Scene 3: Sad Wall Divider + Falling Rain/Tear Ripples */}
+        {activeScene.mood === "sad_wall" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            {/* Vertical Wall Crack Line */}
+            <line
+              x1="540"
+              y1="240"
+              x2="540"
+              y2={240 + sceneProgress * 1440}
+              stroke={palette.accent}
+              strokeWidth="4"
+              strokeDasharray="14 8"
+              opacity="0.7"
+            />
+            {/* Falling Tear Drops */}
+            {[0, 1, 2, 3, 4].map((drop) => {
+              const dropY = ((frame * (9 + drop * 2) + drop * 340) % 1600) + 160;
+              const dropX = 240 + drop * 150;
               return (
-                <div key={lIdx} style={{ display: "flex", gap: 8 }}>
-                  <span style={{ color: log.isError ? "#F25F5C" : "#81B29A", fontWeight: 600 }}>
-                    {log.prefix}
-                  </span>
-                  <span style={{ color: "#FFF3D6" }}>{log.text}</span>
-                </div>
+                <line
+                  key={drop}
+                  x1={dropX}
+                  y1={dropY}
+                  x2={dropX}
+                  y2={dropY + 46}
+                  stroke={palette.accent}
+                  strokeWidth="3"
+                  opacity="0.35"
+                  strokeLinecap="round"
+                />
               );
             })}
-          </div>
-        </div>
-      )}
+          </svg>
+        )}
 
-      {/* Top & Bottom Shallow Depth-of-Field Vignette Blur (matches reference framing) */}
+        {/* Scene 4: Anxious Concentric Radar / Heartbeat Rings */}
+        {activeScene.mood === "anxious" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            {[1, 2, 3].map((ring) => (
+              <circle
+                key={ring}
+                cx="540"
+                cy="960"
+                r={140 * ring + beatKick * 45}
+                fill="none"
+                stroke={palette.accent}
+                strokeWidth="2.5"
+                opacity={0.32 / ring}
+              />
+            ))}
+          </svg>
+        )}
+
+        {/* Scene 5: Wind Sweep Curves ("Changed your hair / Moved on") */}
+        {activeScene.mood === "wind_shift" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            {[0, 1, 2].map((wave) => {
+              const offset = sceneProgress * 900 - 300;
+              const yBase = 760 + wave * 180;
+              return (
+                <path
+                  key={wave}
+                  d={`M ${-200 + offset} ${yBase} Q ${340 + offset} ${
+                    yBase - 90
+                  }, ${980 + offset} ${yBase + 40}`}
+                  fill="none"
+                  stroke={palette.accent}
+                  strokeWidth="4"
+                  opacity="0.45"
+                  strokeLinecap="round"
+                />
+              );
+            })}
+          </svg>
+        )}
+
+        {/* Scene 6: Chorus Golden Sunburst Rays */}
+        {activeScene.mood === "chorus_burst" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            {Array.from({ length: 12 }, (_, idx) => {
+              const angle = (idx * 30 + frame * 0.4) * (Math.PI / 180);
+              const x2 = 540 + Math.cos(angle) * 900;
+              const y2 = 960 + Math.sin(angle) * 900;
+              return (
+                <line
+                  key={idx}
+                  x1="540"
+                  y1="960"
+                  x2={x2}
+                  y2={y2}
+                  stroke={palette.accent}
+                  strokeWidth="2"
+                  opacity={0.14 + beatKick * 0.14}
+                />
+              );
+            })}
+          </svg>
+        )}
+
+        {/* Scene 7: Euphoric Retro Star Sparkles around "HANNAH MONTANA" */}
+        {activeScene.mood === "euphoric_star" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            {[
+              { x: 220, y: 640, s: 26 },
+              { x: 860, y: 690, s: 32 },
+              { x: 260, y: 1260, s: 30 },
+              { x: 830, y: 1220, s: 24 },
+            ].map((star, idx) => {
+              const scale = 0.75 + Math.sin(frame * 0.25 + idx) * 0.35;
+              return (
+                <g
+                  key={idx}
+                  transform={`translate(${star.x}, ${star.y}) scale(${scale})`}
+                  opacity="0.85"
+                >
+                  <path
+                    d={`M 0 ${-star.s} Q 0 0 ${star.s} 0 Q 0 0 0 ${star.s} Q 0 0 ${-star.s} 0 Q 0 0 0 ${-star.s}`}
+                    fill={palette.accent}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
+        {/* Scene 8: Valley Mountain Horizon Silhouette */}
+        {activeScene.mood === "valley_outro" && (
+          <svg width="1080" height="1920" style={{ position: "absolute", inset: 0 }}>
+            <path
+              d={`M 0 1480 L 260 1240 L 520 1410 L 810 1190 L 1080 1440 L 1080 1920 L 0 1920 Z`}
+              fill={`${palette.secondary}33`}
+              stroke={palette.accent}
+              strokeWidth="3"
+              opacity={interpolate(sceneProgress, [0, 0.4], [0, 0.85], {
+                extrapolateRight: "clamp",
+              })}
+            />
+          </svg>
+        )}
+      </AbsoluteFill>
+
+      {/* CENTRAL DRAMATIC KINETIC TYPOGRAPHY */}
+      <AbsoluteFill
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: "0 72px",
+          textAlign: "center",
+          transform:
+            activeScene.mood === "anxious"
+              ? `translate(${Math.sin(frame * 1.9) * 6}px, ${Math.cos(frame * 2.3) * 5}px)`
+              : activeScene.mood === "euphoric_star"
+              ? `translateY(${Math.sin(frame * 0.14) * 12}px)`
+              : "none",
+        }}
+      >
+        {/* Top Kicker Tag */}
+        <div
+          style={{
+            fontSize: 22,
+            letterSpacing: "0.24em",
+            color: palette.accent,
+            marginBottom: 28,
+            padding: "8px 18px",
+            border: `1px solid ${palette.accent}55`,
+            borderRadius: 999,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            opacity: heroSpring,
+            transform: `translateY(${(1 - heroSpring) * -20}px)`,
+          }}
+        >
+          {activeScene.kicker}
+        </div>
+
+        {/* Hero Focal Words (Large, High-Contrast, Emotional Motion) */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {activeScene.heroWords.map((word, wIdx) => {
+            const wordDelay = wIdx * 7;
+            const wordSpring = spring({
+              frame: Math.max(0, sceneFrame - wordDelay),
+              fps,
+              config: { damping: 13, stiffness: 130 },
+            });
+
+            const letterSpacing =
+              activeScene.mood === "melancholic"
+                ? `${interpolate(sceneProgress, [0, 1], [0.06, 0.28])}em`
+                : "0.06em";
+
+            const isSecondLine = wIdx === 1;
+
+            return (
+              <div
+                key={wIdx}
+                style={{
+                  fontSize: word.length > 14 ? 64 : 86,
+                  fontWeight: 800,
+                  lineHeight: 1.08,
+                  letterSpacing,
+                  color: isSecondLine ? palette.accent : palette.text,
+                  textShadow: `0 0 32px ${palette.accent}77, 0 8px 24px rgba(0,0,0,0.85)`,
+                  opacity: wordSpring,
+                  transform: `scale(${0.82 + wordSpring * 0.18 + beatKick * 0.03}) translateY(${
+                    (1 - wordSpring) * 34
+                  }px)`,
+                }}
+              >
+                {word}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Whisper Sub-Caption */}
+        {activeScene.subCaption && (
+          <div
+            style={{
+              marginTop: 34,
+              fontSize: 26,
+              fontStyle: "italic",
+              color: palette.text,
+              opacity: interpolate(sceneFrame, [10, 24], [0, 0.72], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              }),
+            }}
+          >
+            {activeScene.subCaption}
+          </div>
+        )}
+      </AbsoluteFill>
+
+      {/* Scene-Transition Cut Flash */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
-          background:
-            "linear-gradient(180deg, rgba(13,11,9,0.92) 0%, rgba(13,11,9,0) 24%, rgba(13,11,9,0) 76%, rgba(13,11,9,0.94) 100%)",
+          backgroundColor: palette.accent,
+          opacity: flashOpacity,
         }}
       />
 
-      {/* Subtle CRT Scanlines */}
+      {/* Subtle Retro Film Grain / Scanlines & Vignette */}
       <AbsoluteFill
         style={{
           pointerEvents: "none",
           backgroundImage:
-            "repeating-linear-gradient(0deg, rgba(0,0,0,0.5) 0px, rgba(0,0,0,0.5) 2px, transparent 2px, transparent 4px)",
-          opacity: crtOpacity,
+            "repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 4px)",
+          opacity: 0.08,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          boxShadow: "inset 0 0 180px rgba(0, 0, 0, 0.88)",
         }}
       />
     </AbsoluteFill>
