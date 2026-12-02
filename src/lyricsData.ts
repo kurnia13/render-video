@@ -6,11 +6,18 @@ export type TokenType =
   | "operator"
   | "comment"
   | "punctuation"
+  | "error"
   | "terminal";
 
 export interface CodeToken {
   text: string;
   type: TokenType;
+  isWordHighlight?: boolean;
+}
+
+export interface AutocompleteMenu {
+  triggerAtSec: number;
+  items: { label: string; kind: string; active?: boolean }[];
 }
 
 export interface CodeLine {
@@ -18,181 +25,194 @@ export interface CodeLine {
   indent: number;
   startSec: number; // relative to segment start (01:02.0 = 0.0s)
   endSec: number;
-  isTerminal?: boolean;
+  hasErrorSquiggle?: boolean;
+  autocomplete?: AutocompleteMenu;
   tokens: CodeToken[];
 }
 
 // Segment: 01:02.0 to 01:45.0 (43.0 seconds total)
-// Option B: Warm Retro Terminal / Lo-Fi Editor (verbatim lyrics adapted to TypeScript syntax)
+// Exact audio-aligned timestamps matched frame-by-frame to video_1.mp4 vocal track
 export const CODE_LINES: CodeLine[] = [
   {
     lineNumber: 1,
     indent: 0,
     startSec: 0.0,
-    endSec: 1.2,
+    endSec: 2.9,
     tokens: [
-      { text: "// session: hannah_montana.log [01:02 - 01:45]", type: "comment" },
+      { text: "let ", type: "keyword" },
+      { text: "elapsed ", type: "variable" },
+      { text: "= ", type: "operator" },
+      { text: '"And it\'s been so long"', type: "string", isWordHighlight: true },
+      { text: ";", type: "punctuation" },
     ],
   },
   {
     lineNumber: 2,
     indent: 0,
-    startSec: 1.3,
-    endSec: 4.3,
+    startSec: 3.0,
+    endSec: 6.1,
     tokens: [
-      { text: "let ", type: "keyword" },
-      { text: "elapsedTime ", type: "variable" },
-      { text: "= ", type: "operator" },
-      { text: '"And it\'s been so long"', type: "string" },
-      { text: ";", type: "punctuation" },
+      { text: "while ", type: "keyword" },
+      { text: "(", type: "punctuation" },
+      { text: "apart", type: "variable" },
+      { text: ") ", type: "punctuation" },
+      { text: "recall", type: "function" },
+      { text: "(", type: "punctuation" },
+      { text: '"but I still recall"', type: "string", isWordHighlight: true },
+      { text: ");", type: "punctuation" },
     ],
   },
   {
     lineNumber: 3,
     indent: 0,
-    startSec: 4.5,
-    endSec: 7.4,
-    tokens: [
-      { text: "while ", type: "keyword" },
-      { text: "(", type: "punctuation" },
-      { text: "distance ", type: "variable" },
-      { text: "> ", type: "operator" },
-      { text: "0", type: "variable" },
-      { text: ") ", type: "punctuation" },
-      { text: "recall", type: "function" },
-      { text: "(", type: "punctuation" },
-      { text: '"but I still recall"', type: "string" },
-      { text: ");", type: "punctuation" },
-    ],
-  },
-  {
-    lineNumber: 4,
-    indent: 0,
-    startSec: 7.6,
-    endSec: 11.4,
+    startSec: 6.3,
+    endSec: 9.7,
     tokens: [
       { text: "const ", type: "keyword" },
       { text: "echo ", type: "variable" },
       { text: "= ", type: "operator" },
       { text: "hear", type: "function" },
       { text: "(", type: "punctuation" },
-      { text: '"how I heard you crying"', type: "string" },
+      { text: '"how I heard you crying"', type: "string", isWordHighlight: true },
       { text: ");", type: "punctuation" },
     ],
   },
   {
-    lineNumber: 5,
+    lineNumber: 4,
     indent: 1,
-    startSec: 11.5,
-    endSec: 13.7,
+    startSec: 9.9,
+    endSec: 12.6,
     tokens: [
       { text: "origin", type: "variable" },
       { text: ": ", type: "operator" },
-      { text: '"through the wall"', type: "string" },
+      { text: '"through the wall"', type: "string", isWordHighlight: true },
       { text: ",", type: "punctuation" },
     ],
   },
   {
-    lineNumber: 6,
+    lineNumber: 5,
     indent: 0,
-    startSec: 14.2,
-    endSec: 16.8,
+    startSec: 12.8,
+    endSec: 15.7,
+    hasErrorSquiggle: true,
     tokens: [
       { text: "if ", type: "keyword" },
       { text: "(!", type: "operator" },
       { text: "spoken", type: "variable" },
       { text: ") ", type: "punctuation" },
-      { text: "silence", type: "function" },
+      { text: "silence", type: "error" },
       { text: "(", type: "punctuation" },
-      { text: '"And I didn\'t ask you"', type: "string" },
+      { text: '"And I didn\'t ask you"', type: "string", isWordHighlight: true },
       { text: ");", type: "punctuation" },
     ],
   },
   {
-    lineNumber: 7,
+    lineNumber: 6,
     indent: 1,
-    startSec: 17.0,
-    endSec: 19.6,
+    startSec: 15.9,
+    endSec: 18.6,
+    hasErrorSquiggle: true,
     tokens: [
-      { text: "unanswered ", type: "variable" },
+      { text: "unanswered ", type: "error" },
       { text: "= ", type: "operator" },
-      { text: '"what went wrong"', type: "string" },
+      { text: '"what went wrong"', type: "string", isWordHighlight: true },
       { text: ";", type: "punctuation" },
+    ],
+  },
+  {
+    lineNumber: 7,
+    indent: 0,
+    startSec: 18.9,
+    endSec: 21.8,
+    autocomplete: {
+      triggerAtSec: 19.3,
+      items: [
+        { label: "changeHair()", kind: "method", active: true },
+        { label: "moveOn()", kind: "method", active: false },
+      ],
+    },
+    tokens: [
+      { text: "you.", type: "variable" },
+      { text: "update", type: "function" },
+      { text: "(", type: "punctuation" },
+      { text: '"You just changed your hair"', type: "string", isWordHighlight: true },
+      { text: ");", type: "punctuation" },
     ],
   },
   {
     lineNumber: 8,
     indent: 0,
-    startSec: 20.1,
-    endSec: 23.0,
+    startSec: 22.0,
+    endSec: 24.8,
     tokens: [
-      { text: "you", type: "variable" },
-      { text: ".", type: "punctuation" },
-      { text: "update", type: "function" },
+      { text: "timeline.", type: "variable" },
+      { text: "push", type: "function" },
       { text: "(", type: "punctuation" },
-      { text: '"You just changed your hair"', type: "string" },
+      { text: '"and we all moved on"', type: "string", isWordHighlight: true },
       { text: ");", type: "punctuation" },
     ],
   },
   {
     lineNumber: 9,
     indent: 0,
-    startSec: 23.2,
-    endSec: 26.2,
-    tokens: [
-      { text: "timeline", type: "variable" },
-      { text: ".", type: "punctuation" },
-      { text: "push", type: "function" },
-      { text: "(", type: "punctuation" },
-      { text: '"and we all moved on"', type: "string" },
-      { text: ");", type: "punctuation" },
-    ],
-  },
-  {
-    lineNumber: 10,
-    indent: 0,
-    startSec: 26.8,
-    endSec: 30.8,
+    startSec: 25.0,
+    endSec: 28.4,
     tokens: [
       { text: "export default ", type: "keyword" },
-      { text: '"Oh, how I miss you"', type: "string" },
+      { text: '"Oh, how I miss you"', type: "string", isWordHighlight: true },
       { text: ";", type: "punctuation" },
     ],
   },
   {
-    lineNumber: 11,
+    lineNumber: 10,
     indent: 1,
-    startSec: 31.0,
-    endSec: 36.2,
+    startSec: 28.6,
+    endSec: 34.4,
     tokens: [
       { text: "subject", type: "variable" },
       { text: ": ", type: "operator" },
-      { text: '"Hannah Montana"', type: "string" },
+      { text: '"Hannah Montana"', type: "string", isWordHighlight: true },
       { text: " // lingering...", type: "comment" },
+    ],
+  },
+  {
+    lineNumber: 11,
+    indent: 0,
+    startSec: 36.2,
+    endSec: 39.2,
+    tokens: [
+      { text: "location", type: "variable" },
+      { text: ": ", type: "operator" },
+      { text: '"Down in the valley"', type: "string", isWordHighlight: true },
+      { text: ",", type: "punctuation" },
     ],
   },
   {
     lineNumber: 12,
     indent: 0,
-    startSec: 37.0,
-    endSec: 40.2,
-    tokens: [
-      { text: "location", type: "variable" },
-      { text: ": ", type: "operator" },
-      { text: '"Down in the valley"', type: "string" },
-      { text: ",", type: "punctuation" },
-    ],
-  },
-  {
-    lineNumber: 13,
-    indent: 0,
-    startSec: 40.3,
+    startSec: 39.4,
     endSec: 42.8,
-    isTerminal: true,
     tokens: [
-      { text: "> stdout: ", type: "terminal" },
-      { text: '"Hannah Montana"', type: "string" },
-      { text: " [EOF]", type: "comment" },
+      { text: "return ", type: "keyword" },
+      { text: "await ", type: "keyword" },
+      { text: "echo", type: "function" },
+      { text: "(", type: "punctuation" },
+      { text: '"Hannah Montana"', type: "string", isWordHighlight: true },
+      { text: ");", type: "punctuation" },
     ],
   },
+];
+
+export interface TerminalLog {
+  appearAtSec: number;
+  prefix: string;
+  text: string;
+  isError?: boolean;
+}
+
+export const TERMINAL_LOGS: TerminalLog[] = [
+  { appearAtSec: 36.5, prefix: "hannah (main) $ ", text: "bun run hannah_montana.ts" },
+  { appearAtSec: 37.5, prefix: "MemoryWarning: ", text: "still recalling through the wall", isError: true },
+  { appearAtSec: 38.8, prefix: "status: ", text: "you changed your hair -> moved on" },
+  { appearAtSec: 40.0, prefix: "stdout: ", text: '"Hannah Montana" (down in the valley)' },
 ];
