@@ -1,0 +1,19 @@
+{
+  "name": "hannah-montana-kinetic-terminal",
+  "version": "1.0.0",
+  "description": "Warm Retro Terminal kinetic lyric video for Hannah Montana - Rex Orange County (01:02 - 01:45)",
+  "scripts": {
+    "start": "npx remotion studio",
+    "render": "npx remotion render src/index.ts HannahMontanaTerminal out/hannah-montana-kandidat1.mp4 --codec=h264 --crf=18"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "typescript": "^5.3.0"
+  }
+}
